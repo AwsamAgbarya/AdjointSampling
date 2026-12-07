@@ -12,7 +12,19 @@ LJ_RM = 1.0
 LJ_EPS = 1.0
 LJ_C = 1.0 
 
+# LJ-55
+LJ13_N = 13
+LJ55_N = 55
+LJ_D = 3
+
 TEMP = 1.0
+
+_TRIU_CACHE = {}
+def _triu(n, device):
+    key = (n, str(device))
+    if key not in _TRIU_CACHE:
+        _TRIU_CACHE[key] = torch.triu_indices(n, n, offset=1, device=device)
+    return _TRIU_CACHE[key]
 
 def DW_energy(x):
     "The input shape is batched (Bx4x2). Returns (B,)."
@@ -26,9 +38,9 @@ def DW_pair_potential(dij, a=DW_A, b=DW_B, c=DW_C, d_0=DW_D0):
     return a * s + b * s**2 + c * s**4
 
 def LJ_energy(x, eps=LJ_EPS, rm=LJ_RM, c=LJ_C):
-    "The input shape is batched (Bx13x3). Returns (B,)."
+    "Input (B, N, 3) so N can be 13 or 55 in our case. Returns (B,)."
     n = x.shape[-2]
-    i, j = torch.triu_indices(n, n, offset=1, device=x.device)
+    i, j = _triu(n, x.device)
     r2 = (x[:, i] - x[:, j]).pow(2).sum(-1)
     E_lj = 2.0 * LJ_pair_potential(r2, eps, rm).sum(-1)
     x_c = x - x.mean(dim=1, keepdim=True)
@@ -84,4 +96,3 @@ class EnergyWrapper:
         shape_of_noise = noise.shape
         noise = noise.reshape(-1, self.dim_p, self.dim_d)
         return (noise - noise.mean(dim=1, keepdim=True)).reshape(shape_of_noise)
-    

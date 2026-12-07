@@ -1,0 +1,76 @@
+common:
+  seeds: [40, 41, 42]
+  outer_iterations: 1000
+  buffer_max_size: 10000
+  inner_batches_per_outer: 500
+  inner_batch_size: 512
+  lr: 3.0e-4
+  optimizer: adam
+  egnn_hidden_features: 128
+  noise_schedule: geometric
+  sigma_max: 3.0
+  sde_steps: 1000
+  target_grad_clip: null
+  weight_grad_clip: null
+  zero_com: true
+
+systems:
+  dw4:
+    n_particles: 4
+    spatial_dim: 2
+    d: 8
+    egnn_layers: 3
+    new_samples_per_outer: 512
+    sigma_min: 1.0e-4
+    energy:
+      type: double_well
+      a: 0.0
+      b: -4.0
+      c: 0.9
+      d0: 4.0
+      temp: 1.0
+      pair_factor: 1
+    reference_data:
+      idem_test_path: "./ref/iDEM/test_split_DW4.npy"
+      own_mcmc_path: "./ref/dw4/x.npy"
+
+  lj13:
+    n_particles: 13
+    spatial_dim: 3
+    d: 39
+    egnn_layers: 5
+    new_samples_per_outer: 1024
+    sigma_min: 1.0e-3
+    energy:
+      type: lj_oscillator
+      epsilon: 1.0
+      r_m: 1.0
+      temp: 1.0
+      osc_scale: 1.0
+      pair_factor: 2
+    reference_data:
+      idem_test_path: "./ref/iDEM/test_split_LJ13.npy"
+      own_mcmc_path: "./ref/lj13/x.npy"
+
+  lj55:
+    n_particles: 55
+    spatial_dim: 3
+    d: 165
+    egnn_layers: 5
+    new_samples_per_outer: 128
+    sigma_min: 0.5
+    energy:
+      type: lj_oscillator
+      epsilon: 1.0
+      r_m: 1.0
+      temp: 1.0
+      osc_scale: 1.0
+      pair_factor: 2
+    reference_data:
+      idem_test_path: "./ref/iDEM/test_split_LJ55.npy"
+      own_mcmc_path: null
+
+paper_results_adjoint_sampling:
+  dw4:  {path_ess: 0.627, w2: 0.62, energy_w2: 0.55}
+  lj13: {path_ess: 0.220, w2: 1.67, energy_w2: 2.40}
+  lj55: {path_ess: 0.066, w2: 4.50, energy_w2: 58.04}
