@@ -226,3 +226,6 @@ test_split_LJ13-1000.npy
 ref/*
 runs/
 Figures/
+archived/
+*.sh
+*.txt

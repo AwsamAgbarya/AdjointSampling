@@ -1,6 +1,6 @@
 import torch
 import math
-
+from collections import defaultdict
 # DW-4
 DW_A = 0.0
 DW_B = -4.0
@@ -26,12 +26,12 @@ def _triu(n, device):
         _TRIU_CACHE[key] = torch.triu_indices(n, n, offset=1, device=device)
     return _TRIU_CACHE[key]
 
-def DW_energy(x):
+def DW_energy(x, a=DW_A, b=DW_B, c=DW_C, d_0=DW_D0):
     "The input shape is batched (Bx4x2). Returns (B,)."
     n = x.shape[-2]
     i, j = torch.triu_indices(n, n, offset=1, device=x.device)
     d = (x[:, i] - x[:, j]).norm(dim=-1)
-    return DW_pair_potential(d).sum(-1)
+    return DW_pair_potential(d, a=a, b=b, c=c, d_0=d_0).sum(-1)
 
 def DW_pair_potential(dij, a=DW_A, b=DW_B, c=DW_C, d_0=DW_D0):
     s = dij - d_0
@@ -96,3 +96,35 @@ class EnergyWrapper:
         shape_of_noise = noise.shape
         noise = noise.reshape(-1, self.dim_p, self.dim_d)
         return (noise - noise.mean(dim=1, keepdim=True)).reshape(shape_of_noise)
+
+class CountedEnergy:
+    def __init__(self, target, prof):
+        self._t, self.prof = target, prof
+        self.counts = defaultdict(int)
+
+    def __getattr__(self, k):
+        if k in ("_t", "prof", "counts"):
+            raise AttributeError(k)
+        return getattr(self._t, k)
+
+    def _n(self, x):
+        return x.numel() // (self._t.dim_p * self._t.dim_d)
+
+    def U(self, x):
+        with self.prof.section("energy"):
+            out = self._t.U(x)
+        self.counts["energy_calls"] += 1; self.counts["energy_samples"] += self._n(x)
+        return out
+
+    def log_prob_unnorm(self, x):
+        return -self.U(x)
+
+    def U_and_grad(self, x):
+        with self.prof.section("energy"):
+            out = self._t.U_and_grad(x)
+        self.counts["grad_calls"] += 1; self.counts["grad_samples"] += self._n(x)
+        return out
+
+    @property
+    def energy_evals(self):
+        return self.counts["energy_samples"] + self.counts["grad_samples"]
